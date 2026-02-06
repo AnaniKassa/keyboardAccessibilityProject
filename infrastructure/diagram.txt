@@ -1,0 +1,76 @@
+KEYBOARD NAVIGATION TESTER - COST-OPTIMIZED AWS INFRASTRUCTURE
+================================================================
+
+                    ┌──────────────┐
+                    │   Users      │
+                    └──────┬───────┘
+                           │
+                           ▼
+              ┌──────────────────────┐
+              │  S3 (Frontend)       │
+              │  - Static Website   │
+              │  - React App         │
+              └──────────┬───────────┘
+                         │
+                         ▼
+              ┌──────────────────────┐
+              │  API Gateway         │
+              │  REST API            │
+              └──────────┬───────────┘
+                         │
+            ┌────────────┴────────────┐
+            │                         │
+            ▼                         ▼
+    ┌──────────────────┐    ┌──────────────────┐
+    │ Lambda: Test     │    │ Lambda: Report   │
+    │ Navigation       │    │ Generator        │
+    │                  │    │                   │
+    │ - Playwright     │    │ - PDF/HTML/JSON   │
+    │ - Detection      │    │                   │
+    │ Memory: 2048 MB │    │ Memory: 512 MB    │
+    └────────┬─────────┘    └────────┬──────────┘
+             │                      │
+             └──────────┬───────────┘
+                        │
+            ┌────────────┴────────────┐
+            │                         │
+            ▼                         ▼
+    ┌──────────────┐        ┌──────────────────┐
+    │  S3 (Data)   │        │  S3 (Reports)    │
+    │  - Test JSON │        │  - PDF/HTML/JSON │
+    │  - TTL: 7d   │        │  - TTL: 7d       │
+    └──────────────┘        └──────────────────┘
+
+DATA FLOW
+─────────
+
+1. User → S3 (Load React App directly)
+2. User submits URL → API Gateway → Test Lambda
+3. Test Lambda → Playwright → Test Results → S3 (JSON)
+4. User requests report → API Gateway → Report Lambda
+5. Report Lambda → Generate Report → S3 → Return Link
+
+COMPONENTS
+──────────
+
+Frontend:     S3 Static Website (No CloudFront)
+API:          API Gateway (REST Endpoints)
+Compute:      Lambda (Reduced Memory)
+Storage:      S3 Only (No DynamoDB)
+Monitoring:   CloudWatch (7-day retention)
+
+COST OPTIMIZATIONS
+──────────────────
+
+✅ Removed CloudFront: -$10-30/month
+✅ Removed DynamoDB: -$5-15/month
+✅ Reduced Lambda memory: -$10-20/month
+✅ Shorter retention: -$2-5/month
+✅ Uses AWS Free Tier extensively
+
+ESTIMATED COSTS
+───────────────
+
+Low (1K tests/month):    $0-5/month
+Medium (10K tests/month): $7-15/month
+High (100K tests/month):  $28-60/month

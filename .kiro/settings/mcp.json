@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "figma": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-figma"
+      ],
+      "env": {
+        "FIGMA_PERSONAL_ACCESS_TOKEN": "figd_h3lJ58cCTcDXsICZYLkRJ4Jl_Gmje1_yLpAhFjjm"
+      },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}
