@@ -15,6 +15,13 @@ export class NavigationTester {
   private focusTracker: FocusTracker;
   private detectionEngine: DetectionEngine;
   private scoringEngine: ScoringEngine;
+  private auditFailures: Array<{ 
+    element: FocusableElement; 
+    reason: string;
+    tabIndex: number;
+    textContent: string;
+  }> = [];
+  private auditPassed: boolean = true;
 
   constructor() {
     this.focusTracker = new FocusTracker();
@@ -29,7 +36,10 @@ export class NavigationTester {
     });
   }
 
-  async testNavigation(url: string): Promise<NavigationResult> {
+  async testNavigation(
+    url: string,
+    validationFn?: (element: FocusableElement) => boolean | Promise<boolean>
+  ): Promise<NavigationResult> {
     if (!this.browser) {
       await this.initialize();
     }
@@ -42,7 +52,7 @@ export class NavigationTester {
       const pageTitle = await this.page.title();
 
       const focusableElements = await this.discoverFocusableElements();
-      const tabOrder = await this.simulateKeyboardNavigation(focusableElements);
+      const tabOrder = await this.simulateKeyboardNavigation(focusableElements, validationFn);
       const focusPath = this.focusTracker.getFocusPath();
 
       const detection: DetectionResult = await this.detectionEngine.analyze({
@@ -67,6 +77,8 @@ export class NavigationTester {
         detection,
         scoring,
         metadata,
+        auditFailures: this.auditFailures.length > 0 ? this.auditFailures : undefined,
+        auditPassed: this.auditPassed,
       };
     } finally {
       await this.page.close();
@@ -165,15 +177,32 @@ export class NavigationTester {
   }
 
   private async simulateKeyboardNavigation(
-    elements: FocusableElement[]
+    elements: FocusableElement[],
+    validationFn?: (element: FocusableElement) => boolean | Promise<boolean>
   ): Promise<FocusableElement[]> {
     if (!this.page) throw new Error('Page not initialized');
 
     const tabOrder: FocusableElement[] = [];
     this.focusTracker.reset();
+    this.auditFailures = [];
+    this.auditPassed = true;
 
     for (const element of elements) {
       try {
+        if (validationFn) {
+          const isValid = await validationFn(element);
+          
+          if (!isValid) {
+            this.auditPassed = false;
+            this.updateAudit(
+              element, 
+              'Validation function returned false',
+              element.tabIndex,
+              element.textContent || 'No text content'
+            );
+          }
+        }
+
         await this.page.focus(element.selector);
         await this.page.waitForTimeout(50);
 
@@ -206,6 +235,20 @@ export class NavigationTester {
     return tabOrder;
   }
 
+  private updateAudit(
+    element: FocusableElement, 
+    reason: string,
+    tabIndex: number,
+    textContent: string
+  ): void {
+    this.auditFailures.push({ 
+      element, 
+      reason,
+      tabIndex,
+      textContent
+    });
+  }
+
   async close(): Promise<void> {
     if (this.browser) {
       await this.browser.close();
@@ -213,4 +256,5 @@ export class NavigationTester {
     }
   }
 }
+
 

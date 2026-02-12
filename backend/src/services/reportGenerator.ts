@@ -204,3 +204,4 @@ export function generateJSONReport(result: NavigationResult): NavigationResult {
   return result;
 }
 
+

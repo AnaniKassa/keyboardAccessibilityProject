@@ -98,5 +98,13 @@ export interface NavigationResult {
     focusableElements: number;
     testDuration: number;
   };
+  auditFailures?: Array<{
+    element: FocusableElement;
+    reason: string;
+    tabIndex: number;
+    textContent: string;
+  }>;
+  auditPassed?: boolean;
 }
+
 
