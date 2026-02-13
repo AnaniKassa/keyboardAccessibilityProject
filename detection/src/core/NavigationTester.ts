@@ -103,6 +103,39 @@ export class NavigationTester {
         'video[controls]',
       ];
 
+      function generateSelector(element: HTMLElement): string {
+        if (element.id) return `#${element.id}`;
+
+        if (element.className) {
+          const classes = element.className
+            .split(' ')
+            .filter((c) => c)
+            .join('.');
+          if (classes) return `${element.tagName.toLowerCase()}.${classes}`;
+        }
+
+        let selector = element.tagName.toLowerCase();
+        let parent = element.parentElement;
+        let depth = 0;
+
+        while (parent && depth < 3) {
+          const siblings = Array.from(parent.children).filter(
+            (c) => c.tagName === element.tagName
+          );
+
+          if (siblings.length > 1) {
+            const idx = siblings.indexOf(element);
+            selector = `${parent.tagName.toLowerCase()} > ${element.tagName.toLowerCase()}:nth-of-type(${idx + 1})`;
+            break;
+          }
+
+          parent = parent.parentElement;
+          depth++;
+        }
+
+        return selector;
+      }
+
       const elements: FocusableElement[] = [];
       const seen = new Set<HTMLElement>();
 
@@ -113,6 +146,7 @@ export class NavigationTester {
 
           const rect = el.getBoundingClientRect();
           const computed = window.getComputedStyle(el);
+
           const isVisible =
             computed.display !== 'none' &&
             computed.visibility !== 'hidden' &&
@@ -131,7 +165,7 @@ export class NavigationTester {
             type: (el as HTMLInputElement).type,
             role: el.getAttribute('role') || undefined,
             tabIndex,
-            selector: this.generateSelector(el),
+            selector: generateSelector(el), // ✅ FIXED HERE
             textContent: el.textContent?.trim().substring(0, 100) || '',
             boundingBox: {
               x: rect.x + window.scrollX,
@@ -144,33 +178,6 @@ export class NavigationTester {
           });
         });
       });
-
-      function generateSelector(element: HTMLElement): string {
-        if (element.id) return `#${element.id}`;
-        if (element.className) {
-          const classes = element.className
-            .split(' ')
-            .filter((c) => c)
-            .join('.');
-          if (classes) return `${element.tagName.toLowerCase()}.${classes}`;
-        }
-        let selector = element.tagName.toLowerCase();
-        let parent = element.parentElement;
-        let index = 0;
-        while (parent && index < 3) {
-          const siblings = Array.from(parent.children).filter(
-            (c) => c.tagName === element.tagName
-          );
-          if (siblings.length > 1) {
-            const idx = siblings.indexOf(element);
-            selector = `${parent.tagName.toLowerCase()} > ${element.tagName.toLowerCase()}:nth-of-type(${idx + 1})`;
-            break;
-          }
-          parent = parent.parentElement;
-          index++;
-        }
-        return selector;
-      }
 
       return elements;
     });
@@ -191,11 +198,11 @@ export class NavigationTester {
       try {
         if (validationFn) {
           const isValid = await validationFn(element);
-          
+
           if (!isValid) {
             this.auditPassed = false;
             this.updateAudit(
-              element, 
+              element,
               'Validation function returned false',
               element.tabIndex,
               element.textContent || 'No text content'
@@ -236,16 +243,16 @@ export class NavigationTester {
   }
 
   private updateAudit(
-    element: FocusableElement, 
+    element: FocusableElement,
     reason: string,
     tabIndex: number,
     textContent: string
   ): void {
-    this.auditFailures.push({ 
-      element, 
+    this.auditFailures.push({
+      element,
       reason,
       tabIndex,
-      textContent
+      textContent,
     });
   }
 
@@ -256,5 +263,3 @@ export class NavigationTester {
     }
   }
 }
-
-
